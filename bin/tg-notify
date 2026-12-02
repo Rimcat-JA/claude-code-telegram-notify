@@ -1,0 +1,17 @@
+#!/bin/bash
+# 使い方: tg-notify "メッセージ"
+# どのClaude Codeセッションからでも Telegram に通知を送る。
+CONF="$HOME/.claude/telegram-notify.env"
+[ -f "$CONF" ] && . "$CONF"
+if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+  echo "tg-notify: 設定がありません ($CONF)" >&2; exit 1
+fi
+MSG="${*:-作業が終わりました}"
+TEXT="✅ Claude Code
+📁 $(basename "$PWD")
+🕒 $(date '+%Y-%m-%d %H:%M:%S')
+
+${MSG}"
+code=$(curl -s -m 10 -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+  --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" --data-urlencode "text=${TEXT}" -o /dev/null -w '%{http_code}')
+[ "$code" = "200" ] && echo "tg-notify: 送信しました" || { echo "tg-notify: 失敗 (HTTP $code)" >&2; exit 1; }
